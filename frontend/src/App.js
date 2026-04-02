@@ -12,12 +12,12 @@ function App() {
     }, []);
 
     const fetchUsers = async () => {
-        const response = await axios.get('http://localhost:3000/users');
+        const response = await axios.get('http://localhost:3001/users');
         setUsers(response.data);
     };
 
     const addUser = async () => {
-        await axios.post('http://localhost:3000/users', { name, email });
+        await axios.post('http://localhost:3001/users', { name, email });
         setName('');
         setEmail('');
         fetchUsers();
