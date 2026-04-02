@@ -38,6 +38,9 @@ app.get('/users', (req, res) => {
 
 app.post('/users', (req, res) => {
   const { name, email } = req.body;
+  if (!name || !email) {
+    return res.status(400).json({ error: 'Name and email are required' });
+  }
   db.query('INSERT INTO users (name, email) VALUES (?, ?)', [name, email], (err, result) => {
     if (err) throw err;
     res.json({ id: result.insertId, name, email });
