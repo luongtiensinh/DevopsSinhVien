@@ -10,7 +10,7 @@ A full-stack web application with Node.js backend, React frontend, and MySQL dat
 
 ## Environment Variables
 
-- PORT: Server port (default 3000)
+- PORT: Server port (default 3001)
 - DB_HOST: Database host
 - DB_USER: Database user
 - DB_PASSWORD: Database password

@@ -1,22 +1,29 @@
-const express = require('express');
-const mysql = require('mysql2');
 require('dotenv').config();
+const express = require('express');
+const mysql = require('mysql2/promise');
 
 const app = express();
 app.use(express.json());
 
-const db = mysql.createConnection({
+const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  authPlugin: 'mysql_native_password'
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
 });
 
-db.connect((err) => {
-  if (err) throw err;
-  console.log('Connected to MySQL');
-});
+async function testDB() {
+  try {
+    const conn = await pool.getConnection();
+    console.log('Connected to MySQL');
+    conn.release();
+  } catch (err) {
+    console.error('❌ DB connection failed:', err.message);
+  }
+}
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
@@ -30,25 +37,47 @@ app.get('/about', (req, res) => {
   });
 });
 
-app.get('/users', (req, res) => {
-  db.query('SELECT * FROM users', (err, results) => {
-    if (err) throw err;
-    res.json(results);
-  });
-});
-
-app.post('/users', (req, res) => {
-  const { name, email } = req.body;
-  if (!name || !email) {
-    return res.status(400).json({ error: 'Name and email are required' });
+app.get('/users', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM users');
+    res.json(rows);
+  } catch (err) {
+    console.error('GET /users error:', err.message);
+    res.status(500).json({ error: 'Database error' });
   }
-  db.query('INSERT INTO users (name, email) VALUES (?, ?)', [name, email], (err, result) => {
-    if (err) throw err;
-    res.json({ id: result.insertId, name, email });
-  });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+
+app.post('/users', async (req, res) => {
+  try {
+    const { name, email } = req.body;
+
+    if (!name || !email) {
+      return res.status(400).json({
+        error: 'Name and email are required'
+      });
+    }
+
+    const [result] = await pool.query(
+      'INSERT INTO users (name, email) VALUES (?, ?)',
+      [name, email]
+    );
+
+    res.status(201).json({
+      id: result.insertId,
+      name,
+      email
+    });
+
+  } catch (err) {
+    console.error('POST /users error:', err.message);
+    res.status(500).json({ error: 'Insert failed' });
+  }
+});
+
+const PORT = process.env.PORT || 3306;
+
+app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
+  await testDB();
 });
