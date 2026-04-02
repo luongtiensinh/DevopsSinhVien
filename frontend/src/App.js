@@ -28,17 +28,17 @@ function App() {
             <h1>My App</h1>
             <div>
                 <h2>Users</h2>
-                <ul>
+                <ul className="users-list">
                     {users.map(user => (
                         <li key={user.id}>{user.name} - {user.email}</li>
                     ))}
                 </ul>
             </div>
-            <div>
+            <div className="add-user-form">
                 <h2>Add User</h2>
                 <input value={name} onChange={e => setName(e.target.value)} placeholder="Name" />
                 <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" />
-                <button onClick={addUser}>Add</button>
+                <button onClick={addUser}>Add User</button>
             </div>
         </div>
     );
